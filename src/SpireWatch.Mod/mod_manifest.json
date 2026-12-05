@@ -1,0 +1,11 @@
+{
+  "id": "SpireWatch.Mod",
+  "name": "尖塔浏览器",
+  "author": "Spire Watch",
+  "description": "在游戏旁浏览网页，并与合作房间的队友共享当前网页。",
+  "version": "0.2.1",
+  "has_dll": true,
+  "has_pck": false,
+  "dependencies": [{ "id": "STS2-RitsuLib", "min_version": "0.6.16" }],
+  "affects_gameplay": false
+}

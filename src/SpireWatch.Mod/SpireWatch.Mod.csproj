@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RitsuLibReferenceTarget>0.114.0</RitsuLibReferenceTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Shared/SharedAddress.cs" Link="SharedAddress.cs" />
+    <Reference Include="GodotSharp" HintPath="$(GameDirectory)/data_sts2_windows_x86_64/GodotSharp.dll" Private="false" />
+    <Reference Include="sts2" HintPath="$(GameDirectory)/data_sts2_windows_x86_64/sts2.dll" Private="false" />
+  </ItemGroup>
+  <Import Project="$(GameDirectory)/mods/STS2-RitsuLib/RitsuLib.References.props" />
+</Project>

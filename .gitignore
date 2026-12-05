@@ -1,0 +1,21 @@
+# .NET 构建产物
+bin/
+obj/
+artifacts/
+*.dll
+*.pdb
+*.exe
+*.zip
+
+# 本机环境与 IDE
+.vs/
+*.user
+*.suo
+*.DotSettings.user
+
+# 本项目特有的本地文件：各人游戏目录不同，不提交
+local.build.props
+local.props
+
+# 日志
+*.log

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Shared/SharedAddress.cs" Link="SharedAddress.cs" />
+    <Compile Include="../../src/SpireWatch.Viewer/AddressInput.cs" Link="AddressInput.cs" />
+  </ItemGroup>
+</Project>
