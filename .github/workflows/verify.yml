@@ -1,0 +1,26 @@
+name: verify
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      # Mod 工程需要本机游戏目录里的 sts2.dll / GodotSharp.dll / RitsuLib，
+      # CI 无法提供，只验证不需要游戏文件的部分。Mod 侧改动仍需本地构建。
+      - name: 构建 Viewer
+        run: dotnet build src/SpireWatch.Viewer -c Release
+
+      - name: 地址栏与直播页识别
+        run: dotnet run --project tests/AddressInput.Tests -c Release
+
+      - name: 房间共享状态机
+        run: dotnet run --project tests/RoomShareState.Tests -c Release
