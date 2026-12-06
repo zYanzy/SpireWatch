@@ -10,6 +10,7 @@ namespace SpireWatch.Mod;
 
 internal sealed class RoomShare : IDisposable
 {
+    internal const int OhClipCount = 6;
     private const int MaxSharedPlayers = 8;
     // JSON can encode each character as a six-byte Unicode escape.
     private const int MaxEncodedPageBytes = SharedAddress.MaxLength * 6 + 128;
@@ -23,6 +24,9 @@ internal sealed class RoomShare : IDisposable
     private static readonly RitsuLibSidecarMessageDescriptor<ShareSnapshot?> State = new(
         ModEntry.Id, "shared-page-state-v2", message => JsonSerializer.SerializeToUtf8Bytes(message),
         bytes => Decode<ShareSnapshot>(bytes, MaxSharedPlayers * MaxEncodedPageBytes + 128));
+
+    private static readonly RitsuLibSidecarMessageDescriptor<int> OhSound = new(
+        ModEntry.Id, "oh-sound-v1", index => [(byte)index], bytes => bytes is [var value] ? value : -1);
 
     private readonly ConcurrentQueue<Action> _pending = new();
     private readonly IDisposable[] _subscriptions;
@@ -54,10 +58,13 @@ internal sealed class RoomShare : IDisposable
                 ReceiveRequest(context.SenderNetId, context.IsHostIngest, context.Message))),
             RitsuLibSidecarTypedMessageRegistry.Subscribe(State, context => EnqueueForSession(() =>
                 ReceiveState(context.SenderNetId, context.IsHostIngest, context.Message))),
+            RitsuLibSidecarTypedMessageRegistry.Subscribe(OhSound, context => EnqueueForSession(() =>
+                ReceiveOhSound(context.SenderNetId, context.IsHostIngest, context.Message))),
         ];
     }
 
     internal event Action? Changed;
+    internal event Action<int>? OhSoundReceived;
     internal bool IsInRoom => _service is NetHostGameService { IsConnected: true } or NetClientGameService { IsConnected: true };
     internal bool HasRoomState => _service is NetHostGameService { IsConnected: true } || _snapshot is not null;
     internal ulong LocalPlayer => _service?.NetId ?? 0;
@@ -135,6 +142,25 @@ internal sealed class RoomShare : IDisposable
             Changed?.Invoke();
         }
         return true;
+    }
+
+    internal void SendOhSound(int clipIndex)
+    {
+        if (clipIndex is < 0 or >= OhClipCount)
+        {
+            return;
+        }
+        if (_service is NetHostGameService { IsConnected: true } host)
+        {
+            foreach (var peer in host.ConnectedPeers)
+            {
+                RitsuLibSidecarTypedMessageRegistry.SendToPeer(host, peer.peerId, OhSound, clipIndex);
+            }
+        }
+        else if (_service is NetClientGameService { IsConnected: true } client)
+        {
+            RitsuLibSidecarTypedMessageRegistry.SendToHost(client, OhSound, clipIndex);
+        }
     }
 
     private void EnqueueForSession(Action handle)
@@ -257,6 +283,33 @@ internal sealed class RoomShare : IDisposable
         RequestTimedOut = false;
         LogState("Guest", state.Revision, pages);
         Changed?.Invoke();
+    }
+
+    private void ReceiveOhSound(ulong sender, bool isHostIngest, int clipIndex)
+    {
+        if (clipIndex is < 0 or >= OhClipCount)
+        {
+            return;
+        }
+        if (isHostIngest)
+        {
+            if (ConnectedHost(sender) is not { } host)
+            {
+                return;
+            }
+            foreach (var peer in host.ConnectedPeers)
+            {
+                if (peer.peerId != sender)
+                {
+                    RitsuLibSidecarTypedMessageRegistry.SendToPeer(host, peer.peerId, OhSound, clipIndex);
+                }
+            }
+            OhSoundReceived?.Invoke(clipIndex);
+        }
+        else if (_service is NetClientGameService { IsConnected: true } client && client.HostNetId == sender)
+        {
+            OhSoundReceived?.Invoke(clipIndex);
+        }
     }
 
     private void LogState(string role, ulong revision, SharedPage[] pages)

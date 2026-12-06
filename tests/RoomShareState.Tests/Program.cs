@@ -33,8 +33,11 @@ Expect(SharedAddress.IsValid("https://example.com/path?query=1#where") &&
     "Only bounded HTTP or HTTPS URLs without credentials can be shared.");
 Expect(SharedAddress.FromPage(new Uri("https://www.douyu.com/6657?dyshid=local-value")) == second,
     "A Douyu 6657 share contains the public room URL.");
+Expect(SharedAddress.FromPage(new Uri("https://live.bilibili.com/1883358196?live_from=82002&spm_id_from=333.337.top_right_bar_window_dynamic.content.click")) ==
+       "https://live.bilibili.com/1883358196",
+    "A Bilibili 1883358196 share contains the public room URL.");
 
-Console.WriteLine("Twelve room-sharing checks passed.");
+Console.WriteLine("Thirteen room-sharing checks passed.");
 
 static void Expect(bool condition, string message)
 {

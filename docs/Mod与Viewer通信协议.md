@@ -38,18 +38,19 @@ Viewer 不是常驻服务，而是**由 Mod 启动并托管的子进程**。
 | `show` | 无 | 显示浏览器窗口，不改变当前页面 | 否 |
 | `watch-page <url>` | 已通过校验的绝对 URL | 导航到该 URL，并标记为「跟随房间共享」状态，然后显示窗口 | 否 |
 | `get-page <requestId>` | 十进制正整数（ulong） | 读取当前页地址 | 是，见第 4 节 |
+| `play-oh <clipIndex>` | 十进制整数（`0`～`5`） | 播放对应序号的「哦」声切片并推进本地顺序指针，不主动弹出隐藏窗口，不回发 `oh-played` | 否 |
 | `stop-room` | 无 | 仅当当前处于「跟随房间」状态时关闭窗口；否则忽略 | 否 |
 | `close` | 无 | 关闭窗口并退出进程 | 否 |
 
 匹配规则不变量：
 
 - 命令名逐字匹配、区分大小写，用前缀判断（`StartsWith(..., StringComparison.Ordinal)`），**不要改成忽略大小写**。
-- `watch-page ` 与 `get-page ` 后面**必须有一个空格**，位置偏移写死（`watch[11..]`、`request.AsSpan(9)`）。
-- `<requestId>` 用 `InvariantCulture` 解析和输出，**不得使用当前区域格式**。
+- `watch-page `、`get-page ` 与 `play-oh ` 后面**必须有一个空格**，位置偏移写死（`watch[11..]`、`request.AsSpan(9)`、`oh.AsSpan(8)`）。
+- `<requestId>` 与 `<clipIndex>` 用 `InvariantCulture` 解析和输出，**不得使用当前区域格式**。
 
-## 4. 回复表（Viewer → Mod）
+## 4. 回复与事件表（Viewer → Mod）
 
-唯一一种回复：
+1. 当前页地址回复：
 
 ```
 page <requestId> <url>
@@ -59,6 +60,15 @@ page <requestId> <url>
 - `<requestId>` 必须原样带回请求里的那个数字；Mod 侧靠它丢弃过期回复。
 - `<url>` 为空字符串表示「当前页不可共享」（非 http/https、含用户名密码、或超长）。Mod 收到空串要提示用户，不能当成地址去共享。
 - URL 由 `Uri.AbsoluteUri` 产生，空格等字符已百分号编码，因此**不会出现裸空格**——这是三段式解析成立的前提，改动时不要破坏。
+
+2. 本地点击「哦」声按钮事件：
+
+```
+oh-played <clipIndex>
+```
+
+- 前缀固定为 `oh-played `（区分大小写，`AsSpan(10)`），`<clipIndex>` 为 `0`～`5`（`InvariantCulture`）。
+- 仅在用户主动点击按钮触发时发送；Mod 收到后通过合作房间转发给其他队友（由队友侧发送 `play-oh <clipIndex>` 播放，不再回传 `oh-played`，避免回环）。
 
 ## 5. 超时与重试（两侧都是硬编码的，改动要两边对齐）
 

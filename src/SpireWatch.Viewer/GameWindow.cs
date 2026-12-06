@@ -30,6 +30,21 @@ internal static class GameWindow
 
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    internal static extern nint SendMessage(nint handle, int message, nint wParam, nint lParam);
+
+    internal static void BeginDragMove(nint handle)
+    {
+        const int WmNcLButtonDown = 0x00A1;
+        const nint HtCaption = 2;
+        ReleaseCapture();
+        SendMessage(handle, WmNcLButtonDown, HtCaption, 0);
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetClientRect(nint handle, out NativeRect rectangle);
 
     [DllImport("user32.dll")]

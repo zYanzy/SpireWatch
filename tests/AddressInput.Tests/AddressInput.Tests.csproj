@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../../src/Shared/SharedAddress.cs" Link="SharedAddress.cs" />
     <Compile Include="../../src/SpireWatch.Viewer/AddressInput.cs" Link="AddressInput.cs" />
+    <Compile Include="../../src/SpireWatch.Viewer/OhSoundSequence.cs" Link="OhSoundSequence.cs" />
   </ItemGroup>
 </Project>

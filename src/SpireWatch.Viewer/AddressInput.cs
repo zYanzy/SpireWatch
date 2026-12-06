@@ -5,6 +5,11 @@ namespace SpireWatch.Viewer;
 internal static class AddressInput
 {
     internal static readonly Uri LiveRoom = SharedAddress.DouyuRoom;
+    internal static readonly LiveRoomOption[] LiveRooms =
+    [
+        new("6657", "斗鱼 6657", SharedAddress.DouyuRoom),
+        new("B站", "B站 1883358196", SharedAddress.BilibiliRoom),
+    ];
 
     internal static Uri? Resolve(string input)
     {
@@ -37,6 +42,14 @@ internal static class AddressInput
     internal static bool IsWeb(Uri uri) =>
         uri.Scheme is "http" or "https" && uri.UserInfo.Length == 0 && uri.Host.Length != 0;
 
-    internal static bool IsLiveRoom(Uri uri) =>
-        uri.Scheme == "https" && uri.Host == LiveRoom.Host && uri.AbsolutePath.TrimEnd('/') == LiveRoom.AbsolutePath;
+    internal static bool IsLiveRoom(Uri uri) => SharedAddress.FindLiveRoom(uri) is not null;
+
+    internal static LiveRoomOption? FindLiveRoom(Uri uri) =>
+        SharedAddress.FindLiveRoom(uri) is { } matched
+            ? Array.Find(LiveRooms, room => room.Address == matched) : null;
+
+    internal static bool IsSameLiveRoom(Uri first, Uri second) =>
+        SharedAddress.FindLiveRoom(first) is { } room && room == SharedAddress.FindLiveRoom(second);
 }
+
+internal sealed record LiveRoomOption(string Label, string DisplayName, Uri Address);

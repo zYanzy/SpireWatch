@@ -9,10 +9,20 @@ internal sealed class ViewerProcess(string executable) : IDisposable
 {
     private Process? _child;
     private readonly ConcurrentQueue<(ulong Request, string? Address)> _addresses = new();
+    private readonly ConcurrentQueue<int> _ohEvents = new();
 
     internal bool IsRunning => _child is { HasExited: false };
 
-    internal bool Show(string? sharedAddress = null)
+    internal bool Show(string? sharedAddress = null) =>
+        SendLaunchCommand(
+            sharedAddress is null ? "show" : $"watch-page {sharedAddress}",
+            sharedAddress is null ? "Viewer requested." : "Viewer requested for shared page.");
+
+    internal bool PlayOh(int clipIndex) =>
+        clipIndex is >= 0 and < RoomShare.OhClipCount &&
+        SendLaunchCommand($"play-oh {clipIndex.ToString(CultureInfo.InvariantCulture)}", "Viewer requested for oh sound.");
+
+    private bool SendLaunchCommand(string command, string logMessage)
     {
         for (var attempt = 0; attempt < 2; attempt++)
         {
@@ -30,19 +40,19 @@ internal sealed class ViewerProcess(string executable) : IDisposable
                         CreateNoWindow = true,
                     };
                     launch.ArgumentList.Add("--game-pid");
-                    launch.ArgumentList.Add(Environment.ProcessId.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                    launch.ArgumentList.Add(Environment.ProcessId.ToString(CultureInfo.InvariantCulture));
                     _child = Process.Start(launch);
                     if (_child is not null)
                     {
-                        _child.OutputDataReceived += (_, e) => ReceiveAddress(e.Data);
+                        _child.OutputDataReceived += (_, e) => ReceiveOutput(e.Data);
                         _child.BeginOutputReadLine();
                     }
                 }
                 if (_child is not null)
                 {
-                    _child.StandardInput.WriteLine(sharedAddress is null ? "show" : $"watch-page {sharedAddress}");
+                    _child.StandardInput.WriteLine(command);
                     _child.StandardInput.Flush();
-                    ModEntry.Log(sharedAddress is null ? "Viewer requested." : "Viewer requested for shared page.");
+                    ModEntry.Log(logMessage);
                     return true;
                 }
             }
@@ -85,16 +95,27 @@ internal sealed class ViewerProcess(string executable) : IDisposable
 
     internal bool TryReadAddress(out (ulong Request, string? Address) address) => _addresses.TryDequeue(out address);
 
-    private void ReceiveAddress(string? line)
+    internal bool TryReadOhPlayed(out int clipIndex) => _ohEvents.TryDequeue(out clipIndex);
+
+    private void ReceiveOutput(string? line)
     {
-        if (line?.StartsWith("page ", StringComparison.Ordinal) != true)
+        if (line is null)
         {
             return;
         }
-        var fields = line.Split(' ', 3);
-        if (fields.Length == 3 && ulong.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out var request))
+        if (line.StartsWith("page ", StringComparison.Ordinal))
         {
-            _addresses.Enqueue((request, fields[2]));
+            var fields = line.Split(' ', 3);
+            if (fields.Length == 3 && ulong.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out var request))
+            {
+                _addresses.Enqueue((request, fields[2]));
+            }
+        }
+        else if (line.StartsWith("oh-played ", StringComparison.Ordinal) &&
+            int.TryParse(line.AsSpan(10), NumberStyles.None, CultureInfo.InvariantCulture, out var clipIndex) &&
+            clipIndex is >= 0 and < RoomShare.OhClipCount)
+        {
+            _ohEvents.Enqueue(clipIndex);
         }
     }
 

@@ -9,6 +9,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Shared/SharedAddress.cs" Link="SharedAddress.cs" />
+    <EmbeddedResource Include="Assets/Oh/*.wav" LogicalName="SpireWatch.Viewer.Oh.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Assets/Ui/*.png" LogicalName="SpireWatch.Viewer.Ui.%(Filename)%(Extension)" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
   </ItemGroup>
   <Target Name="RemoveUnusedWebView2WpfAssembly" BeforeTargets="ResolveAssemblyReferences">
